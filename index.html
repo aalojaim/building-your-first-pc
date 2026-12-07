@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Building Your First PC</title>
+  <meta name="description" content="A free, self-paced e-learning module that teaches first-time builders how to plan, assemble, start and troubleshoot a desktop PC.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/welcome-1">Building Your First PC</a>
+      <nav class="top-nav" aria-label="Main">
+        <ul>
+          <li><a href="#/glossary" data-nav="glossary">Glossary</a></li>
+          <li><a href="#/sections" data-nav="sections">Sections</a></li>
+          <li><a href="#/progress" data-nav="progress">My Progress</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="step-bar" id="step-bar" hidden>
+    <div class="step-bar-inner">
+      <p class="step-label" id="step-label"></p>
+      <div class="bar" role="progressbar" id="step-progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="step-label">
+        <div class="bar-fill" id="step-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <main id="main" tabindex="-1">
+    <noscript>
+      <div class="page"><p>This module needs JavaScript turned on to run its activities. Please enable JavaScript in your browser settings and reload the page.</p></div>
+    </noscript>
+    <div id="app" class="page"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>Building Your First PC · ENGH 388 Group 3 · George Mason University</p>
+      <ul>
+        <li><a href="#/checklist">Printable checklists</a></li>
+        <li><a href="#/about">About &amp; accessibility</a></li>
+        <li><a href="#/references">References</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- Key term pop-up. Opens when a highlighted term is clicked or activated with the keyboard. -->
+  <dialog id="term-dialog" aria-labelledby="term-title" aria-describedby="term-body">
+    <div class="dialog-head">
+      <h2 id="term-title">Term</h2>
+      <button type="button" class="close-btn" id="term-close" aria-label="Close definition">&times;</button>
+    </div>
+    <p id="term-body"></p>
+    <p class="dialog-foot"><a href="#/glossary" id="term-glossary-link">See all terms in the glossary</a></p>
+  </dialog>
+
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
+
+  <script src="js/figures.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/lessons-a.js"></script>
+  <script src="js/lessons-b.js"></script>
+  <script src="js/lessons-c.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
