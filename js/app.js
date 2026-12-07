@@ -135,7 +135,13 @@
     const next = pages[page.index + 1];
     const endOfSection = !next || next.section !== page.section;
 
+    // Back / Next as two cards: a small label on top, the screen title below
+    const pagerCard = (cls, dir, arrowLeft, target, title) => `<a class="pager-card ${cls}" href="#/${target}">
+        <span class="pager-dir">${arrowLeft ? '<span aria-hidden="true">← </span>' : ''}${dir}<span class="visually-hidden">:</span>${arrowLeft ? '' : '<span aria-hidden="true"> →</span>'}</span>
+        <span class="pager-title">${title}</span></a>`;
+
     app.innerHTML = `
+      <div class="lesson-layout ${page.wide ? 'is-wide' : ''}">
       <article class="content ${page.wide ? 'wide' : ''}">
         ${page.hideEyebrow ? '' : `<p class="eyebrow">Section ${sec.num} · ${sec.title}</p>`}
         <h1>${page.title}</h1>
@@ -143,11 +149,30 @@
         ${html}
         ${endOfSection && next ? `<div class="callout callout-tip"><span class="callout-title">Section complete</span><p>Nice work. Next up: <strong>${sectionById[next.section].title}</strong>. You can also jump anywhere from <a href="#/sections">Sections</a>.</p></div>` : ''}
         <nav class="pager" aria-label="Page navigation">
-          ${prev ? `<a class="btn btn-secondary" href="#/${prev.id}">← Back: ${prev.title}</a>` : '<span></span>'}
-          ${next ? `<a class="btn pager-next" href="#/${next.id}">Next: ${next.title} →</a>` : `<a class="btn pager-next" href="#/progress">See my progress →</a>`}
+          ${prev ? pagerCard('pager-prev', 'Back', true, prev.id, prev.title) : '<span class="pager-spacer"></span>'}
+          ${next ? pagerCard('pager-next', 'Next', false, next.id, next.title) : pagerCard('pager-next', 'Finished', false, 'progress', 'See my progress')}
         </nav>
-      </article>`;
+      </article>
+      ${page.wide ? '' : sectionTocHTML(page, sec)}
+      </div>`;
     initActivities(app);
+  }
+
+  /* ---------- "In this section" side list (wide screens only, hidden by CSS on smaller ones) ---------- */
+  function sectionTocHTML(page, sec) {
+    const items = sectionPages(sec.id).map(p => {
+      const cur = p === page;
+      // A screen counts as done once it was opened and its activity (if any) was finished
+      const done = !cur && state.visited[p.id] && (!p.activity || state.done[p.activity]);
+      return `<li><a href="#/${p.id}" class="${cur ? 'current' : ''}${done ? ' done' : ''}"${cur ? ' aria-current="page"' : ''}>
+        <span class="toc-mark" aria-hidden="true">${done ? '✓' : ''}</span><span class="toc-text">${p.title}${done ? '<span class="visually-hidden"> (done)</span>' : ''}</span></a></li>`;
+    }).join('');
+    return `<nav class="toc" aria-label="Screens in ${sec.title}">
+        <p class="toc-head">Section ${sec.num} of ${M.sections.length}</p>
+        <p class="toc-title">${sec.title}</p>
+        <ol class="toc-list">${items}</ol>
+        <p class="toc-links"><a href="#/sections">All sections</a> · <a href="#/glossary">Glossary</a></p>
+      </nav>`;
   }
 
   function renderNotFound() {
@@ -174,7 +199,9 @@
       return `<li class="${full.trim()}"><a class="section-btn ${state}" href="#/${first.id}">
           <span class="sb-num" aria-hidden="true">${state === 'done' ? '✓' : s.num}</span>
           <span class="sb-text"><span class="sb-title">${s.title}</span>
-          <span class="sb-meta">${n} screen${n > 1 ? 's' : ''} · ${status}</span></span>
+          <span class="sb-short">${s.short}</span>
+          <span class="sb-meta">${n} screen${n > 1 ? 's' : ''} · ${status}</span>
+          <span class="sb-bar" aria-hidden="true"><span style="width:${pr.pct}%"></span></span></span>
           <span class="visually-hidden">, section ${s.num} of ${M.sections.length}</span></a></li>`;
     }).join('');
     return `<div class="howto">
@@ -205,13 +232,15 @@
     const rows = M.sections.map(s => {
       const pr = sectionProgress(s.id);
       total += pr.total; got += pr.got;
-      return `<li class="card section-card">
+      // Compact card: number, title link, bar and status on one tidy row
+      return `<li class="card section-card progress-card${pr.pct === 100 ? ' done' : ''}">
         <div class="section-num" aria-hidden="true">${pr.pct === 100 ? '✓' : (s.num || '★')}</div>
-        <div style="flex:1">
-          <h2><a href="#/${sectionPages(s.id)[0].id}">${s.title}</a></h2>
+        <div class="pc-body">
+          <h3><a href="#/${sectionPages(s.id)[0].id}">${s.title}</a></h3>
           <div class="mini-bar" role="img" aria-label="${pr.pct} percent complete"><div class="mini-fill" style="width:${pr.pct}%"></div></div>
-          <p>${pr.pct === 100 ? '<span class="status done">✓ Complete</span>' : pr.got ? `<span class="status partial">${pr.pct}% complete</span>` : '<span class="status new">Not started</span>'}</p>
-        </div></li>`;
+        </div>
+        ${pr.pct === 100 ? '<span class="status done">✓ Complete</span>' : pr.got ? `<span class="status partial">${pr.pct}%</span>` : '<span class="status new">Not started</span>'}
+        </li>`;
     }).join('');
     const overall = total ? Math.round(got / total * 100) : 0;
     const resume = state.last && pageById[state.last] ? pageById[state.last] : pages[0];
@@ -227,7 +256,7 @@
         <p class="btn-row"><a class="btn" href="#/${resume.id}">Resume: ${resume.title}</a></p>
       </div>
       <h2>By section</h2>
-      <ul style="list-style:none;padding:0">${rows}</ul>
+      <ul class="progress-grid">${rows}</ul>
       <h2>Start over</h2>
       <p>This clears your progress, quiz score and checklist ticks in this browser.</p>
       <div class="btn-row"><button type="button" class="btn btn-secondary" id="reset-btn">Reset my progress</button></div>
@@ -250,17 +279,35 @@
       <label class="block" for="gl-search">Search terms</label>
       <input type="search" id="gl-search" placeholder="e.g. socket, DDR5, PSU" style="width:100%;max-width:420px" aria-describedby="gl-count">
       <p id="gl-count" aria-live="polite" class="lead" style="font-size:.95rem;margin-top:8px"></p>
-      <dl class="glossary-list" id="gl-list"></dl></article>`;
+      <nav class="letter-nav" id="gl-jump" aria-label="Jump to a letter"></nav>
+      <div id="gl-list"></div></article>`;
     const list = document.getElementById('gl-list');
     const count = document.getElementById('gl-count');
+    const jump = document.getElementById('gl-jump');
+    const letterOf = t => /[a-z]/i.test(t[0]) ? t[0].toUpperCase() : '#';   // "12V", "80 Plus" go under 0–9
     function draw(q) {
       q = (q || '').trim().toLowerCase();
       const shown = entries.filter(([k, v]) => !q || v.term.toLowerCase().includes(q) || v.def.toLowerCase().includes(q));
-      list.innerHTML = shown.map(([k, v]) => `<dt id="term-${k}">${v.term}</dt><dd>${v.def}</dd>`).join('');
+      // Group the terms by first letter, numbers first
+      const groups = {};
+      shown.forEach(e => { const L = letterOf(e[1].term); (groups[L] = groups[L] || []).push(e); });
+      const letters = Object.keys(groups).sort((a, b) => a === '#' ? -1 : b === '#' ? 1 : a.localeCompare(b));
+      const name = L => L === '#' ? '0–9' : L;
+      const slug = L => L === '#' ? 'num' : L;
+      jump.innerHTML = letters.map(L => `<button type="button" class="letter-btn" data-jump="${slug(L)}" aria-label="Jump to ${L === '#' ? 'numbers' : 'letter ' + L}">${name(L)}</button>`).join('');
+      list.innerHTML = letters.map(L => `<h2 class="letter" id="gl-${slug(L)}" tabindex="-1">${name(L)}</h2>
+        <dl class="glossary-list">${groups[L].map(([k, v]) => `<dt id="term-${k}">${v.term}</dt><dd>${v.def}</dd>`).join('')}</dl>`).join('');
       count.textContent = `${shown.length} of ${entries.length} terms shown`;
     }
     draw('');
     document.getElementById('gl-search').addEventListener('input', e => draw(e.target.value));
+    // Letter buttons scroll to that group without changing the page address
+    jump.addEventListener('click', e => {
+      const b = e.target.closest('[data-jump]');
+      if (!b) return;
+      const h = document.getElementById('gl-' + b.dataset.jump);
+      if (h) { h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); }
+    });
   }
 
   /* ---------- Checklist page ---------- */
@@ -473,7 +520,8 @@
     const radios = (name, opts, cur) => `<div class="option-cards" role="radiogroup" aria-label="${name}">${opts.map(o => `
       <div class="option-card"><input type="radio" name="pl-${name}" id="pl-${name}-${o.id}" value="${o.id}" ${o.id === cur ? 'checked' : ''}>
       <label for="pl-${name}-${o.id}"><span class="opt-title">${o.label}</span><span class="opt-sub">${o.sub}</span></label></div>`).join('')}</div>`;
-    const select = (kind, label) => `<div class="part-row"><label for="pl-${kind}">${label}</label>
+    // The price beside the label only shows on phones, where long option text gets cut off
+    const select = (kind, label) => `<div class="part-row"><label for="pl-${kind}">${label}<span class="part-price" id="pl-price-${kind}" aria-hidden="true"></span></label>
       <select id="pl-${kind}" data-kind="${kind}">${P.parts[kind].map(p => `<option value="${p.id}" ${p.id === sel[kind] ? 'selected' : ''}>${p.name}${p.price ? ' · ' + money(p.price) : ''}</option>`).join('')}</select></div>`;
 
     body.innerHTML = `
@@ -517,6 +565,7 @@
       const labels = { cpu: 'CPU', board: 'Motherboard', ram: 'RAM', gpu: 'Graphics', ssd: 'Storage', psu: 'Power supply' };
       body.querySelector('#pl-lines').innerHTML = Object.keys(labels).map(k => `<div class="total-line"><span>${labels[k]}</span><span>${money(get(k, sel[k]).price)}</span></div>`).join('')
         + P.fixed.map(f => `<div class="total-line"><span>${f.short}</span><span>${money(f.price)}</span></div>`).join('');
+      Object.keys(labels).forEach(k => { body.querySelector('#pl-price-' + k).textContent = money(get(k, sel[k]).price); });
       body.querySelector('#pl-total').textContent = money(sum);
       const pct = Math.min(100, Math.round(sum / sel.budget * 100));
       const fill = body.querySelector('#pl-fill');
@@ -647,9 +696,14 @@
       body.innerHTML = Q.map((q, qi) => `<fieldset class="quiz-q"><legend>${qi + 1}. ${q.q}</legend>
         ${q.options.map((o, oi) => `<label class="choice"><input type="radio" name="qz-${qi}" value="${oi}"><span>${o}</span></label>`).join('')}
         <div class="feedback" id="qz-fb-${qi}"></div></fieldset>`).join('')
-        + `<div class="btn-row"><button type="button" class="btn" id="qz-submit">Submit quiz</button></div>
+        // Sticky bar: shows how many are answered and keeps Submit within reach
+        + `<div class="quiz-bar"><span class="quiz-count" id="qz-count">Answered 0 of ${Q.length}</span><button type="button" class="btn" id="qz-submit">Submit quiz</button></div>
         <div class="feedback" role="status" aria-live="polite" id="qz-score"></div>`;
       body.querySelector('#qz-submit').onclick = grade;
+      body.onchange = () => {
+        const n = Q.filter((q, qi) => body.querySelector(`input[name="qz-${qi}"]:checked`)).length;
+        body.querySelector('#qz-count').textContent = `Answered ${n} of ${Q.length}`;
+      };
     }
     function grade() {
       let right = 0, blank = 0;
